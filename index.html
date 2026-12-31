@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌤️ طقس | حالة الطقس والبحر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Tajawal','Segoe UI',sans-serif; }
+  body { min-height:100vh; color:#fff; padding:20px; transition:background 1.2s ease; background-attachment:fixed; }
+  .bg-clear  { background:linear-gradient(160deg,#0f4c81 0%,#2980b9 45%,#6dd5fa 100%); }
+  .bg-cloudy { background:linear-gradient(160deg,#2c3e50 0%,#4b6584 60%,#778ca3 100%); }
+  .bg-fog    { background:linear-gradient(160deg,#3d5a80 0%,#6b7a8f 55%,#98a4b5 100%); }
+  .bg-rain   { background:linear-gradient(160deg,#141e30 0%,#243b55 55%,#3b5d7a 100%); }
+  .bg-snow   { background:linear-gradient(160deg,#485563 0%,#6e7f90 50%,#aab7c4 100%); }
+  .bg-storm  { background:linear-gradient(160deg,#1a1a2e 0%,#2d2d44 55%,#4b3869 100%); }
+
+  .container { max-width:680px; margin:0 auto; }
+  header { text-align:center; margin-bottom:20px; }
+  header h1 { font-size:2.1rem; font-weight:800; text-shadow:0 2px 12px rgba(0,0,0,.3); }
+  header p { opacity:.85; margin-top:4px; font-size:.95rem; }
+
+  .chip {
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28);
+    border-radius:999px; padding:6px 14px; cursor:pointer;
+    display:flex; align-items:center; gap:8px; font-size:.92rem;
+    backdrop-filter:blur(10px); transition:background .2s, transform .2s;
+  }
+  .chip:hover { background:rgba(255,255,255,.3); transform:translateY(-2px); }
+  .chip .sub { opacity:.65; font-size:.78rem; }
+  .fav-label { font-size:.85rem; font-weight:700; opacity:.85; margin:10px 0 6px; }
+  .fav-list { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+
+  .search-bar { display:flex; gap:10px; margin:16px 0; }
+  .search-bar input {
+    flex:1; padding:14px 18px; border-radius:16px;
+    border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.15); color:#fff;
+    font-size:1.05rem; outline:none; backdrop-filter:blur(10px);
+  }
+  .search-bar input::placeholder { color:rgba(255,255,255,.7); }
+  .search-bar input:focus { background:rgba(255,255,255,.25); border-color:rgba(255,255,255,.7); }
+  .search-bar button {
+    padding:14px 20px; border-radius:16px; border:none; cursor:pointer;
+    background:rgba(255,255,255,.22); color:#fff; font-size:1.15rem;
+    backdrop-filter:blur(10px); transition:transform .2s, background .2s;
+  }
+  .search-bar button:hover { background:rgba(255,255,255,.35); transform:translateY(-2px); }
+  .search-bar .go { font-weight:700; padding:14px 26px; }
+
+  .card {
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22);
+    border-radius:24px; padding:26px; backdrop-filter:blur(14px);
+    box-shadow:0 10px 30px rgba(0,0,0,.18);
+  }
+  .section-title { font-weight:800; font-size:1.25rem; margin:26px 0 14px; text-shadow:0 2px 8px rgba(0,0,0,.25); }
+
+  .current { text-align:center; margin-bottom:20px; }
+  .city-name { font-size:1.4rem; font-weight:700; }
+  .region-name { opacity:.85; font-size:.9rem; margin-top:2px; }
+  .big-emoji { font-size:4.6rem; margin:10px 0; filter:drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+  .temp { font-size:4rem; font-weight:800; line-height:1; text-shadow:0 3px 14px rgba(0,0,0,.3); }
+  .temp sup { font-size:1.6rem; font-weight:500; }
+  .desc { font-size:1.25rem; font-weight:500; margin-top:6px; }
+  .updated { font-size:.78rem; opacity:.7; margin-top:10px; min-height:1.2em; }
+
+  .details { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+  .detail { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); border-radius:18px; padding:14px 8px; text-align:center; }
+  .detail .icon { font-size:1.5rem; }
+  .detail .val { font-weight:700; font-size:1.05rem; margin-top:4px; }
+  .detail .lbl { font-size:.78rem; opacity:.8; }
+
+  .forecast { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .forecast.seven { grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); }
+  .day { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); border-radius:18px; padding:16px 8px; text-align:center; transition:transform .25s, background .25s; }
+  .day:hover { transform:translateY(-4px); background:rgba(255,255,255,.22); }
+  .day .dname { font-weight:700; font-size:.92rem; }
+  .day .demoji { font-size:2rem; margin:8px 0; }
+  .day .dtemps { font-size:.92rem; }
+  .day .dmax { font-weight:800; }
+  .day .dmin { opacity:.75; }
+  .day .ddesc { font-size:.74rem; opacity:.85; margin-top:6px; min-height:2em; }
+
+  .alert { border-radius:18px; padding:16px 18px; margin-bottom:12px; display:flex; align-items:center; gap:12px; font-weight:700; border:1px solid rgba(255,255,255,.35); box-shadow:0 6px 18px rgba(0,0,0,.18); animation:pop .4s ease; }
+  @keyframes pop { from { transform:scale(.96); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .alert .a-icon { font-size:1.8rem; }
+  .alert-red { background:rgba(200,30,30,.8); }
+  .alert-yellow { background:rgba(240,180,20,.9); color:#3a2c00; }
+  .alert-green { background:rgba(20,150,70,.75); }
+  .alert small { display:block; font-weight:400; opacity:.85; margin-top:2px; }
+
+  .wave-chart { display:flex; align-items:flex-end; gap:6px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); border-radius:18px; padding:16px 10px 8px; overflow-x:auto; min-height:150px; }
+  .wbar { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:34px; flex:1; }
+  .wbar .wv { font-size:.7rem; font-weight:700; }
+  .wbar .wb { width:22px; border-radius:6px 6px 2px 2px; transition:height .6s ease; box-shadow:inset 0 -4px 8px rgba(0,0,0,.15); }
+  .wbar .wh { font-size:.68rem; opacity:.8; }
+  .temp-bar .wb { width:16px; border-radius:8px; }
+  .temp-bar .wemoji { font-size:1rem; }
+
+  .marine-note { font-size:.75rem; opacity:.6; margin-top:8px; }
+
+  .loading, .error { text-align:center; padding:40px 20px; font-size:1.05rem; }
+  .spinner { width:42px; height:42px; border-radius:50%; border:4px solid rgba(255,255,255,.25); border-top-color:#fff; margin:0 auto 14px; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .hidden { display:none !important; }
+  .error { color:#ffe1e1; }
+
+  footer { text-align:center; margin-top:24px; font-size:.78rem; opacity:.6; }
+
+  @media (max-width:480px) {
+    .details { grid-template-columns:repeat(2,1fr); }
+    .forecast { grid-template-columns:1fr; }
+    .temp { font-size:3.2rem; }
+    header h1 { font-size:1.7rem; }
+  }
+</style>
+<base target="_blank">
+</head>
+<body class="bg-clear">
+<div class="container">
+
+  <header>
+    <h1>🌤️ طقس</h1>
+    <p>حالة الطقس بالساعات والتوقعات + تنبيهات البحر</p>
+  </header>
+
+  <div class="search-bar">
+    <button id="geoBtn" title="اكتشاف موقعي">📍</button>
+    <input type="text" id="cityInput" placeholder="اكتب اسم المدينة... مثل: جدة، دبي، القاهرة" />
+    <button class="go" id="searchBtn">بحث</button>
+  </div>
+
+  <div id="suggest" class="hidden">
+    <div class="fav-label">🎯 هل تقصد:</div>
+    <div class="fav-list" id="suggestList"></div>
+  </div>
+
+  <div id="loading" class="loading card hidden">
+    <div class="spinner"></div>
+    جاري جلب البيانات...
+  </div>
+
+  <div id="error" class="error card hidden"></div>
+
+  <div id="result" class="hidden">
+    <div class="current card">
+      <div class="city-name" id="cityName"></div>
+      <div class="region-name" id="regionName"></div>
+      <div class="big-emoji" id="bigEmoji"></div>
+      <div class="temp" id="temp"></div>
+      <div class="desc" id="desc"></div>
+      <div class="updated" id="updated"></div>
+    </div>
+
+    <div class="details" id="details"></div>
+
+    <div class="section-title">🌡️ درجة الحرارة — الساعات القادمة</div>
+    <div class="wave-chart" id="tempChart"></div>
+
+    <div class="section-title">📅 التوقعات للأيام القادمة</div>
+    <div class="forecast" id="forecast"></div>
+
+    <div id="seaSection" class="hidden">
+      <div class="section-title">🌊 تنبيهات وحالة البحر</div>
+      <div id="alerts"></div>
+      <div class="details" id="seaDetails"></div>
+      <div class="section-title" style="font-size:1rem">📈 ارتفاع الأمواج — الساعات القادمة (متر)</div>
+      <div class="wave-chart" id="waveChart"></div>
+      <div class="marine-note">يُنصح بالتوقف عن الأنشطة البحرية عند تجاوز الأمواج 2.5 متر</div>
+      <div class="section-title" style="font-size:1rem">🗓️ أعلى ارتفاع للأمواج — 7 أيام</div>
+      <div class="forecast seven" id="seaForecast"></div>
+    </div>
+    <div id="noSea" class="marine-note hidden">⚠️ لا تتوفر بيانات بحرية لهذه المنطقة (منطقة داخلية).</div>
+  </div>
+
+  <footer>البيانات: Open-Meteo — اضغط 🔍 بحث أو 📍 لتحديث البيانات في أي وقت</footer>
+</div>
+
+<script>
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+
+function fetchT(url, ms){
+  if (ms === undefined) ms = 10000;
+  var ctrl = new AbortController();
+  var t = setTimeout(function(){ ctrl.abort(); }, ms);
+  return fetch(url, { signal: ctrl.signal }).finally(function(){ clearTimeout(t); });
+}
+
+var WMO = {
+  0:{e:'☀️',d:'صافٍ',bg:'clear'}, 1:{e:'🌤️',d:'صافٍ غالباً',bg:'clear'},
+  2:{e:'⛅',d:'غائم جزئياً',bg:'cloudy'}, 3:{e:'☁️',d:'غائم',bg:'cloudy'},
+  45:{e:'🌫️',d:'ضباب',bg:'fog'}, 48:{e:'🌫️',d:'ضباب متجمد',bg:'fog'},
+  51:{e:'🌦️',d:'رذاذ خفيف',bg:'rain'}, 53:{e:'🌦️',d:'رذاذ',bg:'rain'},
+  55:{e:'🌧️',d:'رذاذ كثيف',bg:'rain'}, 56:{e:'🌧️',d:'رذاذ متجمد',bg:'rain'},
+  57:{e:'🌧️',d:'رذاذ متجمد كثيف',bg:'rain'},
+  61:{e:'🌧️',d:'مطر خفيف',bg:'rain'}, 63:{e:'🌧️',d:'مطر',bg:'rain'},
+  65:{e:'🌧️',d:'مطر غزير',bg:'rain'},
+  66:{e:'🌧️',d:'مطر متجمد خفيف',bg:'rain'}, 67:{e:'🌧️',d:'مطر متجمد',bg:'rain'},
+  71:{e:'🌨️',d:'ثلج خفيف',bg:'snow'}, 73:{e:'🌨️',d:'ثلج',bg:'snow'},
+  75:{e:'❄️',d:'ثلج كثيف',bg:'snow'}, 77:{e:'❄️',d:'حبيبات ثلج',bg:'snow'},
+  80:{e:'🌦️',d:'زخات خفيفة',bg:'rain'}, 81:{e:'🌧️',d:'زخات مطرية',bg:'rain'},
+  82:{e:'🌧️',d:'زخات غزيرة',bg:'rain'},
+  85:{e:'🌨️',d:'زخات ثلجية',bg:'snow'}, 86:{e:'❄️',d:'زخات ثلجية غزيرة',bg:'snow'},
+  95:{e:'⛈️',d:'عاصفة رعدية',bg:'storm'}, 96:{e:'⛈️',d:'عاصفة رعدية مع برد',bg:'storm'},
+  99:{e:'⛈️',d:'عاصفة رعدية شديدة',bg:'storm'}
+};
+function wmoInfo(c){ return WMO[c] || {e:'🌡️', d:'—', bg:'clear'}; }
+function isStormCode(c){ return c === 95 || c === 96 || c === 99; }
+
+function dirName(deg){
+  if (deg === null || deg === undefined) return '—';
+  var dirs = ['شمال','شمال شرق','شرق','جنوب شرق','جنوب','جنوب غرب','غرب','شمال غرب'];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+function showLoading(){
+  $('loading').classList.remove('hidden');
+  $('error').classList.add('hidden');
+  $('result').classList.add('hidden');
+  $('suggest').classList.add('hidden');
+}
+function showError(msg){
+  $('loading').classList.add('hidden');
+  $('result').classList.add('hidden');
+  $('suggest').classList.add('hidden');
+  $('error').innerHTML = msg;
+  $('error').classList.remove('hidden');
+}
+
+function handleSearch(){
+  var q = $('cityInput').value.trim();
+  if (!q) return;
+  showLoading();
+  var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=5&language=ar&format=json';
+  fetchT(url).then(function(r){ return r.json(); }).then(function(data){
+    var results = data.results || [];
+    if (!results.length) {
+      showError('⚠️ لم يتم العثور على مدينة بهذا الاسم.<br>جرّب كتابة الاسم بالإنجليزية إذا استمرت المشكلة.');
+      return;
+    }
+    if (results.length === 1) {
+      var r0 = results[0];
+      loadCity({ lat: r0.latitude, lon: r0.longitude, name: r0.name, region: [r0.admin1, r0.country].filter(Boolean).join('، ') });
+    } else {
+      $('loading').classList.add('hidden');
+      $('suggest').classList.remove('hidden');
+      var html = '';
+      for (var i = 0; i < results.length; i++) {
+        html += '<span class="chip" data-i="' + i + '"><span>' + results[i].name + '</span>'
+          + '<span class="sub">' + [results[i].admin1, results[i].country].filter(Boolean).join('، ') + '</span></span>';
+      }
+      $('suggestList').innerHTML = html;
+      var chips = document.querySelectorAll('#suggestList .chip');
+      for (var j = 0; j < chips.length; j++) {
+        chips[j].addEventListener('click', function(){
+          var r = results[parseInt(this.getAttribute('data-i'))];
+          loadCity({ lat: r.latitude, lon: r.longitude, name: r.name, region: [r.admin1, r.country].filter(Boolean).join('، ') });
+        });
+      }
+    }
+  }).catch(function(){
+    showError('⚠️ تعذر الاتصال بخادم البحث.<br>تحقق من اتصالك بالإنترنت وحاول مجدداً.');
+  });
+}
+
+function loadCity(c){
+  showLoading();
+  var fcUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon
+    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m'
+    + '&hourly=temperature_2m,weather_code'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+    + '&timezone=auto&forecast_days=7';
+
+  fetchT(fcUrl).then(function(r){ return r.json(); }).then(function(fc){
+    renderWeather(c, fc);
+
+    var mUrl = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + c.lat + '&longitude=' + c.lon
+      + '&hourly=wave_height,wave_direction,wave_period,swell_wave_height'
+      + '&daily=wave_height_max,wave_direction_dominant'
+      + '&timezone=auto&forecast_days=7';
+    return fetchT(mUrl).then(function(r2){ return r2.json(); }).then(function(m){
+      if (m.hourly && m.hourly.wave_height && !m.hourly.wave_height.every(function(v){ return v == null; })) {
+        renderSea(m, fc.current);
+        $('seaSection').classList.remove('hidden');
+        $('noSea').classList.add('hidden');
+      } else {
+        $('seaSection').classList.add('hidden');
+        $('noSea').classList.remove('hidden');
+      }
+    }).catch(function(){
+      $('seaSection').classList.add('hidden');
+      $('noSea').classList.remove('hidden');
+    });
+  }).then(function(){
+    $('loading').classList.add('hidden');
+    $('error').classList.add('hidden');
+    $('result').classList.remove('hidden');
+    $('cityInput').value = c.name;
+  }).catch(function(){
+    showError('⚠️ حدث خطأ أثناء جلب البيانات.<br>تحقق من اتصالك بالإنترنت وحاول مجدداً.');
+  });
+}
+
+function tempColor(t){
+  if (t <= 5)  return '#5dade2';
+  if (t <= 15) return '#48c9b0';
+  if (t <= 25) return '#f5b041';
+  if (t <= 35) return '#eb984e';
+  return '#e74c3c';
+}
+
+function renderWeather(c, fc){
+  var cur = fc.current;
+  var w = wmoInfo(cur.weather_code);
+  document.body.className = 'bg-' + w.bg;
+
+  $('cityName').textContent = c.name;
+  $('regionName').textContent = c.region || '';
+  $('bigEmoji').textContent = w.e;
+  $('temp').innerHTML = Math.round(cur.temperature_2m) + '<sup>°م</sup>';
+  $('desc').textContent = w.d;
+  $('updated').textContent = '🕒 آخر تحديث: ' + new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+
+  var details = [
+    ['🌡️', Math.round(cur.apparent_temperature) + '°', 'الإحساس الفعلي'],
+    ['💧', cur.relative_humidity_2m + '%', 'الرطوبة'],
+    ['💨', Math.round(cur.wind_speed_10m) + ' كم/س', 'سرعة الرياح'],
+    ['🧭', dirName(cur.wind_direction_10m), 'اتجاه الرياح']
+  ];
+  $('details').innerHTML = details.map(function(d){
+    return '<div class="detail"><div class="icon">' + d[0] + '</div><div class="val">' + d[1] + '</div><div class="lbl">' + d[2] + '</div></div>';
+  }).join('');
+
+  /* رسم الحرارة بالساعات */
+  if (fc.hourly && fc.hourly.temperature_2m) {
+    renderTempHours(fc.hourly);
+  }
+
+  var days = fc.daily.time.slice(0, 3);
+  $('forecast').innerHTML = days.map(function(t, i){
+    var dw = wmoInfo(fc.daily.weather_code[i]);
+    var d = new Date(t + 'T00:00:00');
+    var name = d.toLocaleDateString('ar-EG', { weekday: 'long' });
+    return '<div class="day"><div class="dname">' + name + '</div>'
+      + '<div class="demoji">' + dw.e + '</div>'
+      + '<div class="dtemps"><span class="dmax">' + Math.round(fc.daily.temperature_2m_max[i]) + '°</span> / <span class="dmin">' + Math.round(fc.daily.temperature_2m_min[i]) + '°</span></div>'
+      + '<div class="ddesc">' + dw.d + '</div></div>';
+  }).join('');
+}
+
+function renderTempHours(H){
+  var now = new Date();
+  var idx = 0;
+  for (var i = 0; i < H.time.length; i++) {
+    if (new Date(H.time[i]) <= now) idx = i; else break;
+  }
+  var hours = [];
+  for (var j = idx; j < Math.min(idx + 12, H.time.length); j++) hours.push(j);
+  if (!hours.length) return;
+
+  var minT = Infinity, maxT = -Infinity;
+  for (var k = 0; k < hours.length; k++) {
+    var tv = H.temperature_2m[hours[k]];
+    if (tv < minT) minT = tv;
+    if (tv > maxT) maxT = tv;
+  }
+  var range = Math.max(maxT - minT, 1);
+
+  $('tempChart').innerHTML = hours.map(function(i2){
+    var t = H.temperature_2m[i2];
+    var we = wmoInfo(H.weather_code[i2]);
+    var hh = new Date(H.time[i2]).toLocaleTimeString('ar-EG', { hour: 'numeric' });
+    var barH = Math.round(((t - minT) / range) * 60) + 12;
+    return '<div class="wbar temp-bar">'
+      + '<div class="wemoji">' + we.e + '</div>'
+      + '<div class="wv">' + Math.round(t) + '°</div>'
+      + '<div class="wb" style="height:' + barH + 'px;background:' + tempColor(t) + '"></div>'
+      + '<div class="wh">' + hh + '</div></div>';
+  }).join('');
+}
+
+function waveColor(h){
+  if (h >= 3) return '#e74c3c';
+  if (h >= 2) return '#e67e22';
+  if (h >= 1) return '#f1c40f';
+  return '#2ecc71';
+}
+
+function renderSea(m, cur){
+  var H = m.hourly;
+  var now = new Date();
+  var idx = 0;
+  for (var i = 0; i < H.time.length; i++) {
+    if (new Date(H.time[i]) <= now) idx = i; else break;
+  }
+
+  var wave = H.wave_height[idx];
+  var wind = cur ? Math.round(cur.wind_speed_10m || 0) : 0;
+  var storm = cur ? isStormCode(cur.weather_code) : false;
+
+  var alerts = [];
+  if (wave !== null && wave !== undefined) {
+    if (wave >= 3) alerts.push(['🔴','alert-red','أمواج عالية جداً — ' + wave.toFixed(1) + ' متر','يُنصح بإيقاف جميع الأنشطة البحرية والإبحار']);
+    else if (wave >= 2) alerts.push(['🟡','alert-yellow','أمواج عالية — ' + wave.toFixed(1) + ' متر','حذر عند السباحة والأنشطة البحرية الصغيرة']);
+  }
+  if (wind >= 60) alerts.push(['🔴','alert-red','رياح قوية جداً — ' + wind + ' كم/س','خطورة على القوارب الصغيرة والصيادين']);
+  else if (wind >= 40) alerts.push(['🟡','alert-yellow','رياح قوية — ' + wind + ' كم/س','تأكد من تجهيزاتك قبل الخروج للبحر']);
+  if (storm) alerts.push(['⛈️','alert-red','عواصف رعدية متوقعة','تجنب البحر تماماً حتى انتهاء العاصفة']);
+  if (!alerts.length) alerts.push(['🟢','alert-green','حالة البحر مستقرة','مناسب للأنشطة البحرية والسباحة — استمتع! 🏖️']);
+
+  $('alerts').innerHTML = alerts.map(function(a){
+    return '<div class="alert ' + a[1] + '"><span class="a-icon">' + a[0] + '</span><div>' + a[2] + '<small>' + a[3] + '</small></div></div>';
+  }).join('');
+
+  var maxToday = (m.daily && m.daily.wave_height_max) ? m.daily.wave_height_max[0] : null;
+  var seaDetails = [
+    ['🌊', wave !== null && wave !== undefined ? wave.toFixed(1) + ' م' : '—', 'ارتفاع الأمواج'],
+    ['🧭', dirName(H.wave_direction[idx]), 'اتجاه الأمواج'],
+    ['⏱️', H.wave_period[idx] !== null && H.wave_period[idx] !== undefined ? H.wave_period[idx] + ' ث' : '—', 'فترة الأمواج'],
+    ['🌀', H.swell_wave_height[idx] !== null && H.swell_wave_height[idx] !== undefined ? H.swell_wave_height[idx].toFixed(1) + ' م' : '—', 'الموج الطويل'],
+    ['📈', maxToday !== null && maxToday !== undefined ? maxToday.toFixed(1) + ' م' : '—', 'أعلى موج اليوم'],
+    ['💨', wind + ' كم/س', 'الرياح على البحر']
+  ];
+  $('seaDetails').innerHTML = seaDetails.map(function(d){
+    return '<div class="detail"><div class="icon">' + d[0] + '</div><div class="val">' + d[1] + '</div><div class="lbl">' + d[2] + '</div></div>';
+  }).join('');
+
+  var hours = [];
+  for (var j = idx; j < Math.min(idx + 12, H.time.length); j++) hours.push(j);
+  var maxH = 0.5;
+  for (var k = 0; k < hours.length; k++) {
+    var hv = H.wave_height[hours[k]] || 0;
+    if (hv > maxH) maxH = hv;
+  }
+  $('waveChart').innerHTML = hours.map(function(i2){
+    var h = H.wave_height[i2] || 0;
+    var hh = new Date(H.time[i2]).toLocaleTimeString('ar-EG', { hour: 'numeric' });
+    return '<div class="wbar"><div class="wv">' + h.toFixed(1) + '</div>'
+      + '<div class="wb" style="height:' + (Math.round(h / maxH * 90) + 8) + 'px;background:' + waveColor(h) + '"></div>'
+      + '<div class="wh">' + hh + '</div></div>';
+  }).join('');
+
+  if (m.daily) {
+    $('seaForecast').innerHTML = m.daily.time.map(function(t, i3){
+      var d = new Date(t + 'T00:00:00');
+      var name = d.toLocaleDateString('ar-EG', { weekday: 'long' });
+      var hmax = m.daily.wave_height_max[i3];
+      return '<div class="day"><div class="dname">' + name + '</div>'
+        + '<div class="demoji" style="font-size:1.6rem">🌊</div>'
+        + '<div class="dmax">' + (hmax !== null && hmax !== undefined ? hmax.toFixed(1) + ' م' : '—') + '</div>'
+        + '<div class="ddesc">' + dirName(m.daily.wave_direction_dominant[i3]) + '</div></div>';
+    }).join('');
+  }
+}
+
+$('searchBtn').addEventListener('click', handleSearch);
+$('cityInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') handleSearch(); });
+
+$('geoBtn').addEventListener('click', function(){
+  if (!navigator.geolocation) { showError('⚠️ المتصفح لا يدعم تحديد الموقع.'); return; }
+  showLoading();
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat = +pos.coords.latitude.toFixed(4);
+    var lon = +pos.coords.longitude.toFixed(4);
+    var name = 'موقعك الحالي', region = '';
+    fetchT('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=ar')
+      .then(function(r){ return r.json(); }).then(function(g){
+        name = g.city || g.locality || name;
+        region = [g.principalSubdivision, g.countryName].filter(Boolean).join('، ');
+      }).catch(function(){}).finally(function(){
+        loadCity({ lat: lat, lon: lon, name: name, region: region });
+      });
+  }, function(){
+    showError('⚠️ تعذر الوصول إلى موقعك.<br>اسمح بالوصول للموقع أو ابحث باسم المدينة.');
+  }, { timeout: 10000 });
+});
+
+loadCity({ lat: 21.4858, lon: 39.1925, name: 'جدة', region: 'منطقة مكة المكرمة، السعودية' });
+</script>
+</body>
+</html>
