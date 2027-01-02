@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algerian Cars 3D</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #87ceeb;
+}
+#game { width: 100vw; height: 100vh; }
+#title {
+  position: absolute;
+  top: 12px;
+  width: 100%;
+  text-align: center;
+  color: white;
+  font-size: 25px;
+  font-weight: bold;
+  text-shadow: 2px 2px 5px black;
+  pointer-events: none;
+}
+#help {
+  position: absolute;
+  top: 55px;
+  width: 100%;
+  text-align: center;
+  color: white;
+  text-shadow: 1px 1px 4px black;
+  pointer-events: none;
+}
+.controls {
+  position: absolute;
+  bottom: 25px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 25px;
+  direction: ltr;
+}
+.group { display: flex; gap: 12px; }
+button {
+  width: 65px;
+  height: 65px;
+  border: 2px solid white;
+  border-radius: 16px;
+  background: #172554cc;
+  color: white;
+  font-size: 25px;
+  touch-action: none;
+}
+button:active { background: #2563eb; }
+</style>
+</head>
+<body>
+<div id="title">🇩🇿 ALGERIAN CARS 3D</div>
+<div id="help">استعمل الأسهم لقيادة السيارة</div>
+<div id="game"></div>
+
+<div class="controls">
+  <div class="group">
+    <button id="left">◀</button>
+    <button id="right">▶</button>
+  </div>
+  <div class="group">
+    <button id="brake">▼</button>
+    <button id="gas">▲</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 35, 150);
+
+const camera = new THREE.PerspectiveCamera(
+  65, innerWidth / innerHeight, 0.1, 300
+);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.getElementById("game").appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x52633f, 2));
+
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(-10, 20, 10);
+sun.castShadow = true;
+scene.add(sun);
+
+// الأرض
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 300),
+  new THREE.MeshStandardMaterial({ color: 0x568b43 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.z = -100;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// الطريق
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(14, 300),
+  new THREE.MeshStandardMaterial({ color: 0x333333 })
+);
+road.rotation.x = -Math.PI / 2;
+road.position.y = 0.02;
+road.position.z = -100;
+scene.add(road);
+
+// خطوط الطريق
+for (let z = -240; z < 20; z += 12) {
+  const line = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.035, 5),
+    new THREE.MeshStandardMaterial({ color: 0xffffff })
+  );
+  line.position.set(0, 0.05, z);
+  scene.add(line);
+}
+
+// إنشاء السيارة
+const car = new THREE.Group();
+scene.add(car);
+
+const red = new THREE.MeshStandardMaterial({ color: 0xb51624 });
+const glass = new THREE.MeshStandardMaterial({
+  color: 0x8ed4e8, metalness: 0.3, roughness: 0.2
+});
+const black = new THREE.MeshStandardMaterial({ color: 0x171717 });
+
+function part(parent, geo, mat, x, y, z) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
+}
+
+// هيكل السيارة
+part(car, new THREE.BoxGeometry(2.1, 0.65, 4), red, 0, 0.85, 0);
+part(car, new THREE.BoxGeometry(1.65, 0.8, 2), glass, 0, 1.5, -0.15);
+part(car, new THREE.BoxGeometry(2.05, 0.16, 0.15), black, 0, 0.55, -1.9);
+
+// العجلات
+const wheels = [];
+for (const x of [-1.08, 1.08]) {
+  for (const z of [-1.25, 1.25]) {
+    const wheel = part(
+      car,
+      new THREE.CylinderGeometry(0.42, 0.42, 0.25, 24),
+      black, x, 0.45, z
+    );
+    wheel.rotation.z = Math.PI / 2;
+    wheels.push(wheel);
+  }
+}
+
+car.position.set(0, 0, 4);
+
+// أشجار على جانبي الطريق
+for (let z = 5; z > -240; z -= 12) {
+  for (const x of [-12, 12]) {
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.35, 2, 8),
+      new THREE.MeshStandardMaterial({ color: 0x704522 })
+    );
+    trunk.position.set(x, 1, z);
+    scene.add(trunk);
+
+    const leaves = new THREE.Mesh(
+      new THREE.SphereGeometry(1.5, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x236b35 })
+    );
+    leaves.position.set(x, 2.8, z);
+    scene.add(leaves);
+  }
+}
+
+// التحكم
+const keys = {};
+addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+function button(id, key) {
+  const b = document.getElementById(id);
+  b.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    keys[key] = true;
+  });
+  for (const event of ["pointerup", "pointerleave", "pointercancel"]) {
+    b.addEventListener(event, () => keys[key] = false);
+  }
+}
+button("left", "arrowleft");
+button("right", "arrowright");
+button("gas", "arrowup");
+button("brake", "arrowdown");
+
+let speed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (keys["arrowup"] || keys["w"]) speed = Math.min(speed + 0.006, 0.8);
+  else if (keys["arrowdown"] || keys["s"]) speed = Math.max(speed - 0.012, -0.3);
+  else speed *= 0.985;
+
+  if (keys["arrowleft"] || keys["a"]) car.position.x -= 0.055 + Math.abs(speed) * 0.05;
+  if (keys["arrowright"] || keys["d"]) car.position.x += 0.055 + Math.abs(speed) * 0.05;
+
+  car.position.x = THREE.MathUtils.clamp(car.position.x, -5.5, 5.5);
+
+  wheels.forEach(w => w.rotation.x += speed * 0.12);
+
+  camera.position.lerp(
+    new THREE.Vector3(car.position.x * 0.55, 5.2, car.position.z + 10),
+    0.08
+  );
+  camera.lookAt(car.position.x, 1, car.position.z - 5);
+
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
