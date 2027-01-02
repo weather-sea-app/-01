@@ -72,9 +72,14 @@ button:active { background: #2563eb; }
     <button id="gas">▲</button>
   </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
-<script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+<script type="module">
+import * as THREE from 'three';<script>
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.Fog(0x87ceeb, 35, 150);
